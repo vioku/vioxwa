@@ -89,7 +89,7 @@ chrome.runtime.onMessage.addListener((msg: any, _sender: any, sendResponse: any)
       const d = await requestPage(
         'send-reply',
         'send-reply-result',
-        { chatId: msg.chatId, text: msg.text },
+        { chatId: msg.chatId, text: msg.text, fallbackChatId: msg.fallbackChatId },
         15000
       )
       return { ok: Boolean(d.ok), error: d.error ?? null }

@@ -354,7 +354,21 @@ import type { NormalizedMessage } from "./types";
         if (!d.chatId || typeof d.text !== "string") {
           throw new Error("chatId atau text tidak valid");
         }
-        await WPP.chat.sendTextMessage(d.chatId, d.text);
+        try {
+          await WPP.chat.sendTextMessage(d.chatId, d.text);
+        } catch (primaryErr) {
+          if (d.fallbackChatId && d.fallbackChatId !== d.chatId) {
+            console.warn(
+              "[./vioXwa] sendTextMessage gagal di",
+              d.chatId,
+              "— retry ke",
+              d.fallbackChatId
+            );
+            await WPP.chat.sendTextMessage(d.fallbackChatId, d.text);
+          } else {
+            throw primaryErr;
+          }
+        }
         return { ok: true };
       })().then(
         () =>

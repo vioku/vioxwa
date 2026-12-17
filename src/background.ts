@@ -61,12 +61,13 @@ function sendChatActionToTab(
 function sendReplyToTab(
   tabId: number,
   chatId: string,
-  text: string
+  text: string,
+  fallbackChatId?: string
 ): Promise<{ ok: boolean; error?: string | null }> {
   return new Promise((resolve) => {
     chrome.tabs.sendMessage(
       tabId,
-      { type: 'send-reply', chatId, text },
+      { type: 'send-reply', chatId, text, fallbackChatId },
       (res: any) => {
         if (chrome.runtime.lastError) {
           resolve({ ok: false, error: chrome.runtime.lastError.message })
@@ -158,6 +159,12 @@ async function handleIncomingMessage(
     })
 
     if (!result.matched) {
+      if (result.reason !== 'empty_text') {
+        console.info('[./vioXwa] skip:', result.reason, {
+          phone: msg.phone,
+          text: msg.text,
+        })
+      }
       return { ok: true as const, matched: false as const, reason: result.reason }
     }
 
@@ -235,10 +242,17 @@ async function handleIncomingMessage(
         await sendChatActionToTab(tabId, chatId, 'typing-stop')
       }
 
-      // 7. Kirim balasan.
-      const sent = await sendReplyToTab(tabId, chatId, replyText)
+      // 7. Kirim balasan (sertakan fallback @c.us jika chatId berupa @lid).
+      const fallbackChatId =
+        chatId.endsWith('@lid') && msg.phone && !msg.phone.includes('@')
+          ? `${msg.phone}@c.us`
+          : undefined
+      const sent = await sendReplyToTab(tabId, chatId, replyText, fallbackChatId)
       if (!sent.ok) {
-        console.warn('[./vioXwa] gagal kirim balasan:', sent.error)
+        console.warn('[./vioXwa] gagal kirim balasan:', sent.error, {
+          chatId,
+          fallbackChatId,
+        })
         continue
       }
       lastChatSentAt = Date.now()

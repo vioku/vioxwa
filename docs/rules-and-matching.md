@@ -115,7 +115,7 @@ Full regular expression matching wrapped as `^(?:<your-pattern>)$` with **`i`** 
 | `hi+` | `Hi`, `Hii`, `Hiiii` | `Hi there` |
 | `[0-9]{4}` | `4829` | `PIN: 4829` |
 | `.{20,}` | Any message with 20+ characters | `Short msg` |
-| `\S+@\w+\.([a-z]|\.)+` | `user@example.com` | `not an email` |
+| `\S+@\w+\.[a-z.]+` | `user@example.com` | `not an email` |
 
 - Invalid regular expressions never crash the extension—they safely evaluate to `false`.
 - Because RegEx mode is full-match, add `.*` at the start/end if you want partial substring matching.
