@@ -1,0 +1,1504 @@
+:root {
+  --ink: #141414;
+  --paper: #fffdf4;
+  --accent: #a3e635;
+  --muted: #6b6b6b;
+  --danger: #ef4444;
+
+  color-scheme: light;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  width: 340px;
+  height: 500px;
+  overflow: hidden;
+  background-color: var(--paper);
+  /* pola grid kotak-kotak, tipis biar konten tetap kebaca */
+  background-image:
+    linear-gradient(to right, rgba(20, 20, 20, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 20, 20, 0.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+  /* pola selalu simetris kiri-kanan di lebar berapa pun */
+  background-position: center top;
+  color: var(--ink);
+  /* langsung di body: UA stylesheet Chrome untuk popup
+     (font-family Segoe UI, font-size 75%) mengalahkan warisan dari :root */
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 14px;
+  /* seleksi teks mati global biar klik/geser tidak nge-block teks UI */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* kecuali kolom isian: tetap bisa seleksi teks */
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+h1 {
+  margin: 0;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.nb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.nb-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.nb-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+
+.nb-sub svg {
+  width: 12px;
+  height: 12px;
+  color: var(--danger);
+}
+
+/* Toggle: flat, shadow hanya saat hover (clickable) */
+.nb-toggle {
+  width: 52px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: #fff;
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.nb-toggle.on {
+  background: var(--accent);
+}
+
+.nb-toggle:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.nb-toggle:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+.nb-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  background: var(--ink);
+  transition:
+    left 0.15s ease,
+    background 0.15s ease;
+}
+
+.nb-toggle.on .nb-knob {
+  left: 26px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+/* Toggle kecil untuk kartu */
+.nb-toggle.sm {
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.nb-toggle.sm .nb-knob {
+  width: 14px;
+  height: 14px;
+}
+
+.nb-toggle.sm.on .nb-knob {
+  left: 20px;
+}
+
+/* Kartu rule: grip + badge + teks + toggle */
+.nb-card.dragging {
+  opacity: 0.4;
+}
+
+.nb-grip:active {
+  cursor: grabbing;
+}
+
+.nb-rule-index {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.nb-rule-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nb-grip {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.nb-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.nb-mode-chip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.nb-rule-match {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kotak pratinjau balasan */
+.nb-reply-box {
+  display: flex;
+  gap: 6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 8px;
+  font-size: 12px;
+}
+
+.nb-reply-box > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.nb-reply-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Meta baris: delay + cooldown */
+.nb-rule-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nb-rule-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nb-rule-meta svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Tabs: fixed di atas bersama header, konten scroll di bawah */
+.nb-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  flex-shrink: 0;
+}
+
+.nb-tab {
+  flex: 1;
+  text-align: center;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  border-right: 2px solid var(--ink);
+  transition: background 0.15s ease;
+}
+
+.nb-tab:last-child {
+  border-right: none;
+}
+
+.nb-tab.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nb-tab:hover {
+  background: var(--accent);
+}
+
+.nb-tab.active:hover {
+  background: var(--ink);
+}
+
+.nb-content {
+  flex: 1;
+  overflow-y: overlay;
+  padding: 14px;
+  /* overlay: scrollbar melayang di atas konten, nol ruang layout,
+     nol geser saat muncul/hilang. (Chromium-only, fallback: auto) */
+}
+
+/* Scrollbar tipis global: semua area scroll konsisten */
+*::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+}
+
+.nb-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.nb-page h2 {
+  font-size: 16px;
+  letter-spacing: -0.2px;
+  margin: 0;
+}
+
+.nb-page p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Cards: flat, bukan clickable = tanpa shadow */
+.nb-card {
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 12px;
+}
+
+.nb-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.nb-card-head h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.nb-ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.nb-page .nb-info {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.nb-page--flush > .nb-info {
+  margin-bottom: 0;
+}
+
+/* Buttons: shadow hanya saat hover (clickable) */
+.nb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.nb-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.nb-btn:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.nb-btn:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+.nb-btn.sm {
+  font-size: 12px;
+  padding: 5px 12px;
+}
+
+.nb-btn.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.nb-duo {
+  display: flex;
+  gap: 8px;
+}
+
+/* Slider */
+.nb-delay-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nb-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+
+.nb-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.nb-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.nb-slider::-moz-range-track {
+  height: 10px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.nb-badge {
+  min-width: 44px;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+/* Back row */
+.nb-backrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nb-backrow h2 {
+  font-size: 16px;
+  letter-spacing: -0.2px;
+  margin: 0;
+}
+
+/* Halaman flush: padding atas container di-nol-kan hanya untuk halaman ini.
+   Header lahir sudah di y=0, sticky top:0 langsung ngunci tanpa travel. */
+.nb-content:has(> .nb-page--flush) {
+  padding-top: 0;
+}
+
+.nb-page--flush {
+  margin: 0 -14px;
+}
+
+.nb-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nb-head-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.nb-head-count-num {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nb-head-count-label {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Kartu danger: aksen merah */
+.nb-card.nb-danger {
+  border-color: var(--danger);
+}
+
+.nb-card.nb-danger .nb-card-head h3,
+.nb-card.nb-danger .nb-ico {
+  color: var(--danger);
+}
+
+.nb-card.nb-danger {
+  border-color: var(--danger);
+}
+
+.nb-card.nb-danger .nb-card-head h3,
+.nb-card.nb-danger .nb-ico {
+  color: var(--danger);
+}
+
+.nb-clickable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-clickable:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Sticky bar: nempel di atas area scroll (dipakai header chat & form) */
+.nb-stickybar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+  padding: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.nb-push-right {
+  margin-left: auto;
+}
+
+/* Konten halaman flush: gutter kiri-kanan, kecuali header sticky & overlay */
+.nb-page--flush > :not(.nb-stickybar):not(.nb-modal-backdrop):not(.nb-sheet-backdrop) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+
+.nb-page--flush > .nb-btn {
+  width: auto;
+}
+
+/* Icon button: shadow hanya saat hover (clickable) */
+.nb-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.nb-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nb-icon-btn:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.nb-icon-btn:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+.nb-icon-btn.danger {
+  color: var(--danger);
+}
+
+.nb-icon-btn.sm {
+  width: 24px;
+  height: 24px;
+}
+
+.nb-icon-btn.sm svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nb-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.nb-icon-btn:disabled:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+/* FAB tambah: fixed pojok kanan bawah */
+.nb-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 42px;
+  height: 42px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-fab svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nb-fab:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Empty state tengah halaman */
+.nb-empty-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.nb-empty-center .nb-empty {
+  padding: 0;
+}
+
+/* Modal: flat, shadow hanya di tombolnya */
+.nb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 20, 20, 0.45);
+  padding: 0 24px;
+}
+
+.nb-modal {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 14px;
+}
+
+.nb-modal h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+
+.nb-modal p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Info modal: di atas action sheet + body scroll */
+.nb-modal-backdrop.nb-modal-top {
+  z-index: 70;
+}
+
+.nb-modal p.nb-modal-body {
+  font-size: 12px;
+  color: var(--ink);
+  white-space: pre-line;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0 0 12px;
+}
+
+.nb-modal p.nb-modal-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+
+.nb-examples {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.nb-examples li {
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.nb-examples li:last-child {
+  margin-bottom: 0;
+}
+
+.nb-modal-body code,
+.nb-examples code,
+.nb-exres code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--ink);
+  background: rgba(20, 20, 20, 0.08);
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+
+.nb-exres {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: rgba(20, 20, 20, 0.06);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nb-exres .nb-exkey {
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+/* Search */
+.nb-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+.nb-search svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.nb-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 0;
+}
+
+.nb-backrow .nb-badge {
+  margin-left: auto;
+}
+
+.nb-addrow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.nb-addrow .nb-search {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.nb-addrow .nb-icon-btn {
+  width: 36px;
+  height: auto;
+}
+
+.nb-addrow .nb-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.nb-list-side {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 40%;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Chips: daftar nomor whitelist/blacklist per rule */
+.nb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.nb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 3px 4px 3px 8px;
+  overflow-wrap: anywhere;
+}
+
+.nb-chip-x {
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.nb-chip-x svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nb-chip-x:hover {
+  color: var(--danger);
+}
+
+.nb-empty {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 16px 0;
+}
+
+/* Chat list rows (clickable) */
+.nb-chat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-chat-row:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.nb-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+
+.nb-chat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nb-chat-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nb-chat-preview {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nb-chat-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.nb-chat-time {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nb-unread {
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* FAB clear: fixed pojok kanan bawah */
+.nb-clear-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 42px;
+  height: 42px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--danger);
+  color: #fff;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-clear-fab svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nb-clear-fab:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Subtitle kecil di bawah judul header */
+.nb-page .nb-subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.nb-chatview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.nb-msg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nb-day {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  padding: 2px 10px;
+}
+
+/* Segmented tabs di dalam card */
+.nb-seg {
+  display: flex;
+  border: 2px solid var(--ink);
+  background: #fff;
+  margin-bottom: 10px;
+}
+
+.nb-seg-btn {
+  flex: 1;
+  padding: 7px 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-right: 2px solid var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nb-seg-btn:last-child {
+  border-right: none;
+}
+
+.nb-seg-btn:hover {
+  background: var(--accent);
+}
+
+.nb-seg-btn.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nb-seg-btn.active:hover {
+  background: var(--ink);
+}
+
+.nb-card > :last-child {
+  margin-bottom: 0;
+}
+
+.nb-matchbox.nb-invalid,
+.nb-input.nb-invalid {
+  border-color: var(--danger);
+}
+
+.nb-page .nb-err {
+  font-size: 11px;
+  color: var(--danger);
+  margin: 0;
+}
+
+/* Error menempel ke input di atasnya (gap stack 8px - 6px = 2px) */
+.nb-stack > .nb-err {
+  margin-top: -6px;
+}
+
+.nb-stack > :last-child {
+  margin-bottom: 0;
+}
+
+.nb-delay-row .nb-delay-label {
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 30px;
+}
+
+/* Stack isi tab: ritme vertikal seragam */
+.nb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Input satu baris */
+.nb-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 7px 8px;
+  margin: 0;
+  outline: none;
+}
+
+.nb-input::placeholder {
+  color: var(--muted);
+}
+
+/* Baris key-value header API */
+.nb-kv-row {
+  display: flex;
+  gap: 6px;
+}
+
+.nb-kv-row .nb-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.nb-kv-row .nb-icon-btn {
+  flex-shrink: 0;
+  height: auto;
+}
+
+.nb-kv-row .nb-select-btn {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+/* Alert box info */
+.nb-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.nb-alert svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Tombol select custom */
+.nb-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.nb-select-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nb-select-btn:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.nb-select-btn:active {
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+/* Match box: textarea 1 baris di kiri, tombol mode sejajar di kanan atas */
+.nb-matchbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 6px 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.nb-matchbox .nb-textarea {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  display: block;
+  border: none;
+  background: transparent;
+  margin: 0;
+  padding: 3px 0;
+  line-height: 20px;
+  resize: none;
+  overflow-y: auto;
+  max-height: 132px;
+}
+
+.nb-mode-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--ink);
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-mode-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nb-mode-btn:hover {
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Bottom sheet */
+.nb-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 20, 20, 0.45);
+}
+
+.nb-sheet {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  max-height: 85%;
+  overflow-y: auto;
+  padding: 8px 14px 14px;
+  animation: nb-sheet-up 0.18s ease-out;
+}
+
+@keyframes nb-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.nb-sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: var(--ink);
+  margin: 0 auto 10px;
+}
+
+.nb-sheet-title {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.nb-sheet-item {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  transition: box-shadow 0.15s ease;
+}
+
+.nb-sheet-item:last-child {
+  margin-bottom: 0;
+}
+
+.nb-sheet-item .nb-sheet-t {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nb-sheet-item .nb-sheet-t svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nb-sheet-item .nb-sheet-d {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.nb-sheet-item.active {
+  background: var(--accent);
+}
+
+.nb-sheet-item:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.nb-sheet-item .nb-sheet-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nb-sheet-item .nb-sheet-info {
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.nb-sheet-item .nb-sheet-info svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nb-bubble {
+  max-width: 85%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.nb-bubble.in {
+  align-self: flex-start;
+  background: #fff;
+}
+
+.nb-bubble.out {
+  align-self: flex-end;
+  background: var(--accent);
+}
+
+.nb-b-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nb-b-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nb-b-time {
+  align-self: flex-end;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* List rows: flat, tombol hapus di kanan */
+.nb-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.nb-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 8px 8px 8px 10px;
+}
+
+.nb-list-main {
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nb-list-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Bulk form */
+.nb-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 8px;
+  margin: 0 0 10px;
+  resize: vertical;
+  outline: none;
+}
+
+/* Sembunyikan scrollbar textarea global (tetap bisa scroll) */
+textarea {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+textarea::-webkit-scrollbar {
+  display: none;
+}
+
+.nb-btn.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Export / Import checklist */
+.nb-file-hidden {
+  display: none;
+}
+
+.nb-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nb-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  padding: 7px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nb-check-row input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nb-check-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nb-check-meta {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nb-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
