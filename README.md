@@ -30,7 +30,8 @@ Browse the modular guides in [`docs/`](docs/README.md):
 - [Variables Reference](docs/variables.md) — Full reference for `{{...}}` message, custom, and system variables
 - [Activity & Process Unread](docs/activity-and-unread.md) — Live conversation log, empty-text guard, and Process Unread flow
 - [Backup & Restore](docs/backup-and-restore.md) — Selective Export/Import JSON schema and `Replace` vs `Merge` rules
-- [Architecture & Development](docs/architecture.md) — MV3 contexts, 8-step pipeline, FIFO queues, storage schema, testing, and troubleshooting
+- [Architecture & Development](docs/architecture.md) — MV3 contexts, 8-step pipeline, FIFO queues, storage schema, and testing
+- [Troubleshooting](docs/troubleshooting.md) — Common issues and fixes for initialization, matching, API webhooks, and Process Unread
 
 ---
 

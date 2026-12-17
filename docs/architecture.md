@@ -98,12 +98,4 @@ bun x oxlint src test
 
 ---
 
-## Troubleshooting
-
-| Symptom | Cause | Resolution |
-|---|---|---|
-| `[./vioXwa] Initialized` missing in WA Web Console | Extension was not reloaded or page loaded before update | Reload extension in `chrome://extensions` and refresh `web.whatsapp.com` |
-| `Extension context invalidated` | Extension reloaded while WA Web tab kept old `content.js` | Refresh `web.whatsapp.com` (or click **Process Unread** to auto-reconnect `content.js`) |
-| `Similar` rule skips long sentences | `similar` compares full text lengths | Switch to **Pattern** mode (e.g., `*keyword*`) or lower **Similarity Threshold** in Settings |
-| API webhook returns `422` / `400` | Backend validation rejected payload or phone format | Open the Service Worker console (`chrome://extensions` → *Service worker*) to inspect the logged status and response |
-| Sticker or voice note missing in Activity | Message has no text (`body`/`caption` is empty) | Expected—empty-text messages are intentionally filtered out |
+For common runtime and configuration issues, see [Troubleshooting](troubleshooting.md).
