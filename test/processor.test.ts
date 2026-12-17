@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { evaluateMessage, pickReplies } from '../src/engine/processor.ts';
+import { evaluateMessage, isWithinSchedule, pickReplies } from '../src/engine/processor.ts';
 import { renderTemplate } from '../src/engine/template.ts';
 import { cooldownKey } from '../src/storage/cooldown.ts';
 import type { StoredRule } from '../src/storage/rules.ts';
@@ -137,5 +137,50 @@ describe('evaluateMessage', () => {
       cooldowns: {},
     });
     expect(strict.matched).toBe(false);
+  });
+
+  test('isWithinSchedule mendukung off, normal, lintas tengah malam, dan fallback rule', () => {
+    // 2026-12-17 adalah Kamis (getDay() === 4)
+    const thu10 = new Date(2026, 11, 17, 10, 0, 0);
+    const thu18 = new Date(2026, 11, 17, 18, 0, 0);
+    const thu23 = new Date(2026, 11, 17, 23, 0, 0);
+    const fri03 = new Date(2026, 11, 18, 3, 0, 0); // Jumat dini hari
+
+    // Schedule off -> selalu aktif
+    expect(
+      isWithinSchedule({ enabled: false, days: [], start: '09:00', end: '17:00' }, thu18)
+    ).toBe(true);
+
+    // Normal 09:00-17:00 hanya Kamis (4)
+    const workSched = { enabled: true, days: [4], start: '09:00', end: '17:00' };
+    expect(isWithinSchedule(workSched, thu10)).toBe(true);
+    expect(isWithinSchedule(workSched, thu18)).toBe(false);
+
+    // Lintas tengah malam 22:00-06:00 dimulai Kamis (4) -> aktif Kamis 23:00 & Jumat 03:00
+    const nightSched = { enabled: true, days: [4], start: '22:00', end: '06:00' };
+    expect(isWithinSchedule(nightSched, thu23)).toBe(true);
+    expect(isWithinSchedule(nightSched, fri03)).toBe(true);
+    expect(isWithinSchedule(nightSched, thu10)).toBe(false);
+
+    // Fallback ke Rule #2 bila Rule #1 sedang di luar jadwal
+    const r1: StoredRule = { ...baseRule, id: 'r1', schedule: workSched };
+    const r2: StoredRule = {
+      ...baseRule,
+      id: 'r2',
+      reply: { type: 'text', texts: ['Di luar jam kerja'], sendMode: 'first' },
+    };
+    const res = evaluateMessage(baseMsg, {
+      config: { enabled: true, delaySec: 5, similarityConfidence: 50 },
+      rules: [r1, r2],
+      globalBlacklist: [],
+      customVariables: [],
+      cooldowns: {},
+      now: thu18.getTime(),
+    });
+    expect(res.matched).toBe(true);
+    if (res.matched && res.action.type === 'text') {
+      expect(res.rule.id).toBe('r2');
+      expect(res.action.replies).toEqual(['Di luar jam kerja']);
+    }
   });
 });

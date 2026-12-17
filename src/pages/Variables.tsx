@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ChevronLeftIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import ConfirmModal from '../components/ConfirmModal.tsx'
@@ -57,16 +57,20 @@ function VariableForm({
           }}
           aria-label="Variable name"
         />
-        <input
-          className="nb-input"
-          placeholder="Value"
+        <textarea
+          className="nb-textarea nb-var-textarea"
+          rows={2}
+          placeholder="Value (supports multiple lines)"
           value={value}
           onChange={(e) => {
             setValue(e.target.value)
             if (error) setError('')
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') submit()
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault()
+              submit()
+            }
           }}
           aria-label="Variable value"
         />
@@ -96,6 +100,50 @@ export default function Variables() {
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  function fallbackCopy(text: string) {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    try {
+      document.execCommand('copy')
+    } catch {
+      // abaikan
+    }
+    ta.remove()
+  }
+
+  function copyToken(key: string, token: string) {
+    const done = () => {
+      setCopiedKey(key)
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedKey((cur) => (cur === key ? null : cur))
+        copyTimerRef.current = null
+      }, 1500)
+    }
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(token).then(done, () => {
+        fallbackCopy(token)
+        done()
+      })
+    } else {
+      fallbackCopy(token)
+      done()
+    }
+  }
 
   useEffect(() => {
     loadVariables().then((v) => {
@@ -178,7 +226,21 @@ export default function Variables() {
               {g.items.map((v) => (
                 <li key={v.name} className="nb-list-row">
                   <div>
-                    <div className="nb-list-main">{`{{${v.name}}}`}</div>
+                    <div className="nb-var-head">
+                      <button
+                        type="button"
+                        className="nb-copy-name"
+                        title={`Copy {{${v.name}}}`}
+                        onClick={() => copyToken(`sys:${v.name}`, `{{${v.name}}}`)}
+                      >
+                        {`{{${v.name}}}`}
+                      </button>
+                      {copiedKey === `sys:${v.name}` && (
+                        <span className="nb-copied-tag" role="status">
+                          Copied
+                        </span>
+                      )}
+                    </div>
                     <div className="nb-list-sub">{v.description}</div>
                     {v.sample && (
                       <div className="nb-exres">
@@ -248,8 +310,30 @@ export default function Variables() {
                     }}
                   >
                     <div>
-                      <div className="nb-list-main">{`{{${v.name}}}`}</div>
-                      <div className="nb-list-sub">{v.value}</div>
+                      <div className="nb-var-head">
+                        <button
+                          type="button"
+                          className="nb-copy-name"
+                          title={`Copy {{${v.name}}}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            copyToken(`custom:${v.id}`, `{{${v.name}}}`)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.stopPropagation()
+                            }
+                          }}
+                        >
+                          {`{{${v.name}}}`}
+                        </button>
+                        {copiedKey === `custom:${v.id}` && (
+                          <span className="nb-copied-tag" role="status">
+                            Copied
+                          </span>
+                        )}
+                      </div>
+                      <div className="nb-list-sub nb-var-val">{v.value}</div>
                     </div>
                     <button
                       type="button"

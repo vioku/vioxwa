@@ -13,9 +13,9 @@ Common issues and how to resolve them when using or developing **./vioXwa**.
   2. Refresh `https://web.whatsapp.com/` (`F5` / `Ctrl+R`).
   3. Open DevTools Console (`F12`) and verify you see `[./vioXwa] Initialized` and `[./vioXwa] Authenticated: true`.
 
-### `Error: Extension context invalidated` in Console
+### `Error: Extension context invalidated` in Console / Red `WA Web disconnected` banner
 - **Cause:** The extension was reloaded while an existing `web.whatsapp.com` tab was still running an older `content.js` script.
-- **Fix:** Refresh the `web.whatsapp.com` tab. *(If you only need to run **Process Unread**, clicking the Process Unread icon in the Header automatically re-injects `content.js` without requiring a refresh.)*
+- **Fix:** Click the **Refresh** button directly on the red status banner at the top of the popup (or press `F5` / `Ctrl+R` on `web.whatsapp.com`). While WhatsApp Web is initializing or signing in, the popup banner automatically re-checks every 1.5 seconds and disappears once connected. *(Clicking **Process Unread** in the Header also auto-reconnects `content.js` without needing a full refresh.)*
 
 ---
 

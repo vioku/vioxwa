@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
+  CalendarDaysIcon,
   ChatBubbleLeftRightIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -14,13 +15,27 @@ import {
   PauseIcon,
   PlusIcon,
   ShieldCheckIcon,
+  VariableIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import BottomSheet from '../components/BottomSheet.tsx'
 import ConfirmModal from '../components/ConfirmModal.tsx'
 import InfoModal from '../components/InfoModal.tsx'
+import { resolveSystemVariable } from '../engine/systemVars.ts'
 import { normalizePhone } from '../storage/blacklist.ts'
-import { appendRule, deleteRule, loadRules, updateRule } from '../storage/rules.ts'
+import {
+  appendRule,
+  DEFAULT_SCHEDULE,
+  deleteRule,
+  loadRules,
+  updateRule,
+} from '../storage/rules.ts'
+import {
+  loadVariables,
+  SYSTEM_VARIABLES,
+  type CustomVariable,
+  type SystemVariable,
+} from '../storage/variables.ts'
 
 type MatchTab = 'all' | 'specific'
 type MatchModeId = 'exact' | 'similar' | 'pattern' | 'regex'
@@ -115,6 +130,23 @@ const UNIT_SINGULAR: Record<CooldownUnit, string> = {
   days: 'day',
 }
 
+const WEEKDAYS: Array<{ id: number; label: string }> = [
+  { id: 1, label: 'Mon' },
+  { id: 2, label: 'Tue' },
+  { id: 3, label: 'Wed' },
+  { id: 4, label: 'Thu' },
+  { id: 5, label: 'Fri' },
+  { id: 6, label: 'Sat' },
+  { id: 0, label: 'Sun' },
+]
+
+function formatScheduleDays(days: number[]): string {
+  if (days.length === 7) return 'Every day'
+  if (days.length === 0) return 'No days selected'
+  const ordered = WEEKDAYS.filter((d) => days.includes(d.id)).map((d) => d.label)
+  return ordered.join(', ')
+}
+
 function autoGrow(el: HTMLTextAreaElement | null) {
   if (!el) return
   el.style.height = 'auto'
@@ -159,6 +191,10 @@ export default function RuleForm() {
   const [url, setUrl] = useState('')
   const [delayMin, setDelayMin] = useState(1000)
   const [delayMax, setDelayMax] = useState(3000)
+  const [scheduleEnabled, setScheduleEnabled] = useState(DEFAULT_SCHEDULE.enabled)
+  const [scheduleDays, setScheduleDays] = useState<number[]>(DEFAULT_SCHEDULE.days)
+  const [scheduleStart, setScheduleStart] = useState(DEFAULT_SCHEDULE.start)
+  const [scheduleEnd, setScheduleEnd] = useState(DEFAULT_SCHEDULE.end)
   const [whitelist, setWhitelist] = useState<string[]>([])
   const [wlInput, setWlInput] = useState('')
   const [ruleBlacklist, setRuleBlacklist] = useState<string[]>([])
@@ -170,16 +206,85 @@ export default function RuleForm() {
   const [cooldownUnit, setCooldownUnit] = useState<CooldownUnit>('seconds')
   const [unitSheetOpen, setUnitSheetOpen] = useState(false)
   const [infoMode, setInfoMode] = useState<MatchMode | null>(null)
-  const [errors, setErrors] = useState<{ match?: boolean; reply?: boolean; url?: boolean }>(
-    {}
-  )
+  const [errors, setErrors] = useState<{
+    match?: boolean
+    reply?: boolean
+    url?: boolean
+    schedule?: boolean
+  }>({})
   const { id } = useParams()
   const isEdit = id !== undefined
   const [loaded, setLoaded] = useState(!id)
   const [notFound, setNotFound] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [varSheetOpen, setVarSheetOpen] = useState(false)
+  const [varTab, setVarTab] = useState<'custom' | 'system'>('custom')
+  const [customVars, setCustomVars] = useState<CustomVariable[]>([])
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const replyRefs = useRef<Array<HTMLTextAreaElement | null>>([])
+  const replyCursorRef = useRef<{
+    index: number
+    start: number | null
+    end: number | null
+  }>({ index: 0, start: null, end: null })
   const mode = MATCH_MODES.find((m) => m.id === modeId) ?? MATCH_MODES[0]
+
+  const systemGroups = useMemo(() => {
+    const out: Array<{ name: string; items: SystemVariable[] }> = []
+    for (const v of SYSTEM_VARIABLES) {
+      const g = out.find((x) => x.name === v.group)
+      if (g) g.items.push(v)
+      else out.push({ name: v.group, items: [v] })
+    }
+    return out
+  }, [])
+
+  useEffect(() => {
+    loadVariables().then((vars) => {
+      setCustomVars(vars)
+      if (vars.length === 0) setVarTab('system')
+    })
+  }, [])
+
+  function rememberCursor(index: number, el: HTMLTextAreaElement) {
+    replyCursorRef.current = {
+      index,
+      start: el.selectionStart,
+      end: el.selectionEnd,
+    }
+  }
+
+  function insertVariable(name: string) {
+    const token = `{{${name}}}`
+    const cursor = replyCursorRef.current
+    const idx =
+      cursor.index >= 0 && cursor.index < texts.length ? cursor.index : 0
+    const curText = texts[idx] ?? ''
+    const hasPos =
+      cursor.start !== null &&
+      cursor.end !== null &&
+      cursor.start >= 0 &&
+      cursor.start <= curText.length &&
+      cursor.end >= cursor.start &&
+      cursor.end <= curText.length
+    const start = hasPos ? cursor.start! : curText.length
+    const end = hasPos ? cursor.end! : curText.length
+    const nextText = curText.slice(0, start) + token + curText.slice(end)
+    const nextCaret = start + token.length
+
+    setTexts((prev) => prev.map((x, j) => (j === idx ? nextText : x)))
+    if (errors.reply) setErrors((prev) => ({ ...prev, reply: false }))
+    replyCursorRef.current = { index: idx, start: nextCaret, end: nextCaret }
+    setVarSheetOpen(false)
+
+    requestAnimationFrame(() => {
+      const el = replyRefs.current[idx]
+      if (!el) return
+      autoGrow(el)
+      el.focus()
+      el.setSelectionRange(nextCaret, nextCaret)
+    })
+  }
 
   useEffect(() => {
     if (!id) return
@@ -203,6 +308,12 @@ export default function RuleForm() {
       )
       setDelayMin(r.delay.minMs)
       setDelayMax(r.delay.maxMs)
+      setScheduleEnabled(r.schedule?.enabled ?? DEFAULT_SCHEDULE.enabled)
+      setScheduleDays(
+        r.schedule?.days ? [...r.schedule.days] : [...DEFAULT_SCHEDULE.days]
+      )
+      setScheduleStart(r.schedule?.start ?? DEFAULT_SCHEDULE.start)
+      setScheduleEnd(r.schedule?.end ?? DEFAULT_SCHEDULE.end)
       setWhitelist(r.whitelist)
       setRuleBlacklist(r.blacklist)
       setCooldownValue(r.cooldown.value)
@@ -221,8 +332,14 @@ export default function RuleForm() {
     const matchOk = match === 'all' || pattern.trim() !== ''
     const replyOk = replyTab === 'text' ? texts.every((t) => t.trim() !== '') : true
     const urlOk = replyTab === 'api' ? url.trim() !== '' : true
-    setErrors({ match: !matchOk, reply: !replyOk, url: !urlOk })
-    if (!matchOk || !replyOk || !urlOk) return
+    const scheduleOk = !scheduleEnabled || scheduleDays.length > 0
+    setErrors({
+      match: !matchOk,
+      reply: !replyOk,
+      url: !urlOk,
+      schedule: !scheduleOk,
+    })
+    if (!matchOk || !replyOk || !urlOk || !scheduleOk) return
     const data = {
       match:
         match === 'all'
@@ -240,6 +357,12 @@ export default function RuleForm() {
               sendMode,
             } as const),
       delay: { minMs: delayMin, maxMs: delayMax },
+      schedule: {
+        enabled: scheduleEnabled,
+        days: [...scheduleDays],
+        start: scheduleStart,
+        end: scheduleEnd,
+      },
       whitelist: [...whitelist],
       blacklist: [...ruleBlacklist],
       cooldown: { value: cooldownValue, unit: cooldownUnit },
@@ -382,6 +505,18 @@ export default function RuleForm() {
         <div className="nb-card-head">
           <ChatBubbleLeftRightIcon className="nb-ico" />
           <h3>What to reply</h3>
+          {replyTab === 'text' && (
+            <button
+              type="button"
+              className="nb-mode-btn nb-push-right"
+              aria-label="Insert variable"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setVarSheetOpen(true)}
+            >
+              <VariableIcon />
+              Variables
+            </button>
+          )}
         </div>
         <div className="nb-seg" role="tablist" aria-label="Reply type">
           <button
@@ -414,15 +549,21 @@ export default function RuleForm() {
               >
                 <textarea
                   ref={(el) => {
+                    replyRefs.current[i] = el
                     autoGrow(el)
                   }}
                   className="nb-textarea"
                   rows={1}
                   placeholder={i === 0 ? 'Type the reply...' : 'Type another reply...'}
                   value={t}
+                  onFocus={(e) => rememberCursor(i, e.currentTarget)}
+                  onClick={(e) => rememberCursor(i, e.currentTarget)}
+                  onKeyUp={(e) => rememberCursor(i, e.currentTarget)}
+                  onSelect={(e) => rememberCursor(i, e.currentTarget)}
                   onChange={(e) => {
                     const v = e.target.value
                     setTexts((prev) => prev.map((x, j) => (j === i ? v : x)))
+                    rememberCursor(i, e.target)
                     autoGrow(e.target)
                     if (errors.reply) setErrors((prev) => ({ ...prev, reply: false }))
                   }}
@@ -588,6 +729,100 @@ export default function RuleForm() {
               : `Send reply randomly between ${fmtMs(delayMin)} and ${fmtMs(delayMax)}.`}
           </p>
         </div>
+      </div>
+
+      <div className="nb-card">
+        <div className="nb-card-head">
+          <CalendarDaysIcon className="nb-ico" />
+          <h3>Schedule</h3>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={scheduleEnabled}
+            aria-label="Enable active schedule"
+            className={
+              scheduleEnabled
+                ? 'nb-toggle sm on nb-push-right'
+                : 'nb-toggle sm nb-push-right'
+            }
+            onClick={() => {
+              setScheduleEnabled((v) => !v)
+              if (errors.schedule) setErrors((prev) => ({ ...prev, schedule: false }))
+            }}
+          >
+            <span className="nb-knob" />
+          </button>
+        </div>
+        {!scheduleEnabled ? (
+          <p className="nb-info">Always active (24/7).</p>
+        ) : (
+          <div className="nb-stack">
+            <div className="nb-days-grid" role="group" aria-label="Active days">
+              {WEEKDAYS.map((d) => {
+                const active = scheduleDays.includes(d.id)
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={active ? 'nb-day-btn active' : 'nb-day-btn'}
+                    onClick={() => {
+                      setScheduleDays((prev) =>
+                        prev.includes(d.id)
+                          ? prev.filter((x) => x !== d.id)
+                          : [...prev, d.id]
+                      )
+                      if (errors.schedule) {
+                        setErrors((prev) => ({ ...prev, schedule: false }))
+                      }
+                    }}
+                  >
+                    {d.label}
+                  </button>
+                )
+              })}
+            </div>
+            {errors.schedule && (
+              <p className="nb-err" role="alert">
+                Select at least one active day.
+              </p>
+            )}
+            <div className="nb-kv-row">
+              <label className="nb-time-col">
+                <span className="nb-time-label">Start</span>
+                <input
+                  type="time"
+                  className="nb-input"
+                  value={scheduleStart}
+                  onChange={(e) => setScheduleStart(e.target.value)}
+                  aria-label="Schedule start time"
+                />
+              </label>
+              <label className="nb-time-col">
+                <span className="nb-time-label">End</span>
+                <input
+                  type="time"
+                  className="nb-input"
+                  value={scheduleEnd}
+                  onChange={(e) => setScheduleEnd(e.target.value)}
+                  aria-label="Schedule end time"
+                />
+              </label>
+            </div>
+            <div className="nb-alert">
+              <InformationCircleIcon />
+              <span>
+                {scheduleDays.length === 0
+                  ? 'Rule will never trigger until at least one day is selected.'
+                  : scheduleStart === scheduleEnd
+                    ? `Active 24 hours on ${formatScheduleDays(scheduleDays)}.`
+                    : scheduleStart > scheduleEnd
+                      ? `Active overnight (${scheduleStart}–${scheduleEnd} next day) on ${formatScheduleDays(scheduleDays)}.`
+                      : `Active ${scheduleStart}–${scheduleEnd} on ${formatScheduleDays(scheduleDays)}.`}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="nb-card">
@@ -825,6 +1060,77 @@ export default function RuleForm() {
               </span>
             </button>
           ))}
+        </BottomSheet>
+      )}
+
+      {varSheetOpen && (
+        <BottomSheet
+          title="Insert Variable"
+          onClose={() => setVarSheetOpen(false)}
+          header={
+            <div className="nb-seg" role="tablist" aria-label="Variable type">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={varTab === 'custom'}
+                className={varTab === 'custom' ? 'nb-seg-btn active' : 'nb-seg-btn'}
+                onClick={() => setVarTab('custom')}
+              >
+                Custom ({customVars.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={varTab === 'system'}
+                className={varTab === 'system' ? 'nb-seg-btn active' : 'nb-seg-btn'}
+                onClick={() => setVarTab('system')}
+              >
+                System
+              </button>
+            </div>
+          }
+        >
+          {varTab === 'custom' ? (
+            customVars.length === 0 ? (
+              <p className="nb-empty">No custom variables yet.</p>
+            ) : (
+              customVars.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className="nb-sheet-item"
+                  onClick={() => insertVariable(v.name)}
+                >
+                  <span className="nb-sheet-t">
+                    <span>{`{{${v.name}}}`}</span>
+                  </span>
+                  <span className="nb-sheet-d nb-var-val">{v.value}</span>
+                </button>
+              ))
+            )
+          ) : (
+            systemGroups.map((g) => (
+              <Fragment key={g.name}>
+                <div className="nb-var-group-title">{g.name}</div>
+                {g.items.map((v) => (
+                  <button
+                    key={v.name}
+                    type="button"
+                    className="nb-sheet-item"
+                    onClick={() => insertVariable(v.sample ?? v.name)}
+                  >
+                    <span className="nb-sheet-t">
+                      <span>{`{{${v.name}}}`}</span>
+                      <span className="nb-sheet-meta">
+                        {resolveSystemVariable(v.sample ?? v.name) ?? v.example}
+                      </span>
+                    </span>
+                    <span className="nb-sheet-d">{v.description}</span>
+                  </button>
+                ))}
+              </Fragment>
+            ))
+          )}
         </BottomSheet>
       )}
 

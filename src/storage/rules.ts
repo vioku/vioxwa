@@ -7,6 +7,23 @@ export type ReplyTab = 'text' | 'api';
 export type SendMode = 'first' | 'all' | 'random';
 export type CooldownUnit = 'seconds' | 'minutes' | 'hours' | 'days';
 
+export interface RuleSchedule {
+  enabled: boolean;
+  /** 0 = Sun, 1 = Mon, ..., 6 = Sat (Date.prototype.getDay()) */
+  days: number[];
+  /** 24-hour "HH:mm" */
+  start: string;
+  /** 24-hour "HH:mm" */
+  end: string;
+}
+
+export const DEFAULT_SCHEDULE: RuleSchedule = {
+  enabled: false,
+  days: [1, 2, 3, 4, 5, 6, 0],
+  start: '09:00',
+  end: '17:00',
+};
+
 export interface StoredRule {
   id: string;
   createdAt: number;
@@ -21,6 +38,7 @@ export interface StoredRule {
         sendMode: SendMode;
       };
   delay: { minMs: number; maxMs: number };
+  schedule?: RuleSchedule;
   whitelist: string[];
   blacklist: string[];
   cooldown: { value: number; unit: CooldownUnit };

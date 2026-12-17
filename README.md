@@ -11,10 +11,10 @@
 - **Priority Rule Engine (First-Match Wins)** — Reorder rules via drag-and-drop; supports `All Messages` and `Specific Text` triggers.
 - **4 Matching Modes** — `Exact`, `Similar` (bounded Levenshtein + configurable threshold), `Pattern` (`*` wildcard + `//` multi-pattern), and `Expert` (full-match `(?s)(?i)` RegEx).
 - **Text & API Webhook Replies** — Multi-text replies (`Reply First`, `Send All`, `Random`) or `POST` JSON webhook integration compatible with AutoResponder (`who`, `query.sender`, `query.message`).
-- **Dynamic Variables (`{{...}}`)** — Message variables (`name`, `phone`, `message`), custom user variables, and generative system variables (date, time, relative date, secure random).
+- **Dynamic Variables (`{{...}}`)** — Message variables (`name`, `phone`, `message`), multiline custom user variables, generative system variables (date, time, relative date, secure random), click-to-copy names, and an in-editor **Insert Variable** picker.
 - **Human-like Flow & FIFO Queues** — Delay between chats, open chat, mark read, `typing...` indicator during delay before reply, send reply, and auto-close chat—serialized with zero race conditions.
-- **Process Unread** — One-click header action to process the latest unread message from each unread chat with automatic `content.js` reconnect.
-- **Filters & Cooldown** — Global Blacklist, per-rule Whitelist/Blacklist, and per-`(rule, sender)` Cooldown with one-click reset.
+- **Process Unread & Live Status Banner** — One-click header action to process the latest unread message from each unread chat, plus an automatic popup connection banner with one-click tab refresh if WhatsApp Web disconnects.
+- **Filters, Schedule, & Cooldown** — Global Blacklist, per-rule Whitelist/Blacklist, per-rule **Schedule (Active Hours)** with day picker & overnight support, and per-`(rule, sender)` Cooldown with one-click reset.
 - **Live Activity Log & Selective Backup** — Real-time multiline chat log plus selective Export/Import JSON (`Replace` or `Merge`).
 
 ---

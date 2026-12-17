@@ -3,7 +3,7 @@
 import { normalizePhone, type BlacklistEntry } from '../storage/blacklist.ts';
 import type { AppConfig } from '../storage/config.ts';
 import { cooldownToMs, isOnCooldown, type CooldownMap } from '../storage/cooldown.ts';
-import type { SendMode, StoredRule } from '../storage/rules.ts';
+import type { RuleSchedule, SendMode, StoredRule } from '../storage/rules.ts';
 import type { CustomVariable } from '../storage/variables.ts';
 import type { NormalizedMessage } from '../types.ts';
 import { matchRule } from './matcher.ts';
@@ -75,6 +75,48 @@ export function computeDelayMs(
   return lo + Math.floor(rng() * (hi - lo + 1));
 }
 
+function parseTimeMinutes(hhmm: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+}
+
+/** Cek apakah waktu `now` berada dalam jadwal aktif rule. */
+export function isWithinSchedule(
+  schedule: RuleSchedule | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!schedule || !schedule.enabled) return true;
+  if (!Array.isArray(schedule.days) || schedule.days.length === 0) return false;
+
+  const startMin = parseTimeMinutes(schedule.start);
+  const endMin = parseTimeMinutes(schedule.end);
+  if (startMin === null || endMin === null) return true;
+
+  const today = now.getDay();
+  const curMin = now.getHours() * 60 + now.getMinutes();
+
+  if (startMin === endMin) {
+    return schedule.days.includes(today);
+  }
+  if (startMin < endMin) {
+    return schedule.days.includes(today) && curMin >= startMin && curMin < endMin;
+  }
+  // Lintas tengah malam (mis. 22:00 - 06:00):
+  // malam ini >= start cek hari ini; dini hari < end cek hari kemarin.
+  if (curMin >= startMin) {
+    return schedule.days.includes(today);
+  }
+  if (curMin < endMin) {
+    const yesterday = (today + 6) % 7;
+    return schedule.days.includes(yesterday);
+  }
+  return false;
+}
+
 export function evaluateMessage(
   msg: NormalizedMessage,
   ctx: ProcessContext
@@ -94,12 +136,14 @@ export function evaluateMessage(
   }
 
   const now = ctx.now ?? Date.now();
+  const nowDate = new Date(now);
   const rng = ctx.rng ?? Math.random;
   const senderKey = senderPhone || msg.chatId || msg.phone;
   let blockedByCooldown = false;
 
   for (const rule of ctx.rules) {
     if (!rule.enabled) continue;
+    if (!isWithinSchedule(rule.schedule, nowDate)) continue;
 
     if (rule.whitelist.length > 0 && !phoneMatches(rule.whitelist, senderPhone)) {
       continue;
@@ -124,7 +168,6 @@ export function evaluateMessage(
     }
 
     const delayMs = computeDelayMs(rule.delay.minMs, rule.delay.maxMs, rng);
-    const nowDate = new Date(now);
 
     if (rule.reply.type === 'text') {
       const chosen = pickReplies(rule.reply.texts, rule.reply.sendMode, rng);

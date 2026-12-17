@@ -29,6 +29,9 @@ When rendering `{{name}}`, `./vioXwa` checks sources in this order:
 Create reusable key-value pairs in **Settings → Variables → Custom** (for example: `store_name`, `bank_account`, `api_token`, `support_hours`).
 
 - Variable names are normalized to lowercase with underscores (`Store Name` → `store_name`).
+- **Multiline values supported:** Press `Enter` inside the Value textarea to add line breaks (`Ctrl+Enter` / `Cmd+Enter` to save). Long values are previewed up to 2 lines in the list.
+- **Click-to-copy:** On both **System** and **Custom** variable pages, click any `{{variable_name}}` to copy it to your clipboard with an inline `Copied` indicator.
+- **Insert Variable picker:** Inside **Rule Form → What to reply (Text)**, click the **Variables** button to open the pinned-tab action sheet (**Custom** / **System**) and insert any variable directly at your cursor position.
 - Example usage:
   - Reply: `Welcome to {{store_name}}! Transfer to {{bank_account}}.`
   - API Header: `Authorization: Bearer {{api_token}}`

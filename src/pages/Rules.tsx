@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowsPointingOutIcon,
+  CalendarDaysIcon,
   ClockIcon,
   LinkIcon,
   MagnifyingGlassIcon,
@@ -197,6 +198,12 @@ export default function Rules() {
                       <PauseIcon />
                       {cooldownLabel(r)}
                     </span>
+                    {r.schedule?.enabled && (
+                      <span>
+                        <CalendarDaysIcon />
+                        {`${r.schedule.start}-${r.schedule.end}`}
+                      </span>
+                    )}
                   </div>
                 </div>
               </article>
